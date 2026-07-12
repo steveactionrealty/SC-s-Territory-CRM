@@ -59,10 +59,30 @@ of anyone.
 ## Deployment
 
 The app needs **persistent disk** (SQLite is a file), so it fits best on a platform
-with a durable volume rather than a stateless/serverless one. A few options:
+with a durable volume rather than a stateless/serverless one.
 
-- **Render / Railway / Fly.io** — attach a small persistent volume, mount it at
-  `data/`, set `DB_PATH=/data/territory.db`, run `npm install && npm start`.
+### Easiest path: Render (one click)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/steveactionrealty/SC-s-Territory-CRM)
+
+`render.yaml` in this repo is a Render "Blueprint" — it already describes the
+service, the build/start commands, and a 1GB persistent disk mounted where the
+database expects it. Clicking the button walks you through:
+
+1. Sign in to Render (GitHub login is the fastest way in)
+2. Render reads `render.yaml` and shows you the plan it's about to create — confirm it
+3. Wait for the first build/deploy to finish (a few minutes)
+4. You get a URL like `territory-crm.onrender.com` — that's your permanent link
+
+Render's free instance spins down after 15 minutes idle and takes about a
+minute to wake back up on the next visit; the $7/mo Starter plan removes that
+if the wake-up delay is annoying day to day. The disk itself is inexpensive
+either way (well under $1/mo at this data size).
+
+### Other options
+
+- **Railway / Fly.io** — same idea: attach a small persistent volume, mount it
+  at `/data`, set `DB_PATH=/data/territory.db`, run `npm install && npm start`.
 - **A plain VPS** (DigitalOcean, EC2, etc.) — clone the repo, `npm install`,
   run under `pm2` or a systemd service, put nginx in front for TLS/domain.
 

@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: territory-crm
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DB_PATH
+        value: /data/territory.db
+    disk:
+      name: territory-data
+      mountPath: /data
+      sizeGB: 1
