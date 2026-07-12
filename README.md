@@ -74,10 +74,12 @@ database expects it. Clicking the button walks you through:
 3. Wait for the first build/deploy to finish (a few minutes)
 4. You get a URL like `territory-crm.onrender.com` — that's your permanent link
 
-Render's free instance spins down after 15 minutes idle and takes about a
-minute to wake back up on the next visit; the $7/mo Starter plan removes that
-if the wake-up delay is annoying day to day. The disk itself is inexpensive
-either way (well under $1/mo at this data size).
+Render's **free tier can't attach a persistent disk at all** — the database
+file needs a real disk to survive restarts, so this Blueprint is set to
+Render's paid **Starter** instance plan, which supports one. Check Render's
+own pricing page during checkout for the exact current rate before
+confirming — don't take a number from anywhere else, including this file, as
+gospel by the time you read it.
 
 ### Other options
 
