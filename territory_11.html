@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Territory</title>
+<style>
+  :root{
+    --ink:#1E2A22;
+    --ink-soft:#2A3A2F;
+    --paper:#F5F1E6;
+    --paper-card:#FBF9F3;
+    --brass:#A8823D;
+    --brass-soft:#D9C79A;
+    --moss:#4F6B4F;
+    --steel:#495B6B;
+    --stone:#8A8577;
+    --oxblood:#7A3B32;
+    --text-dark:#23291F;
+    --text-mute:#6B6558;
+    --line:#E3DCC9;
+    --radius:4px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--text-dark);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{display:flex;flex-direction:column;height:100vh;min-height:600px;}
+
+  /* Header */
+  .topbar{
+    display:flex;align-items:center;gap:16px;
+    padding:14px 22px;
+    background:var(--ink);
+    color:var(--paper);
+    flex-shrink:0;
+    border-bottom:3px solid var(--brass);
+  }
+  .brand{display:flex;flex-direction:row;align-items:center;gap:12px;margin-right:8px;}
+  .brand-logo{height:46px;width:auto;display:block;flex-shrink:0;}
+  .brand-text{display:flex;flex-direction:column;gap:0;}
+  .brand-title{
+    font-family:Georgia,'Times New Roman',serif;
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:0.3px;
+    color:var(--paper);
+  }
+  .brand-sub{
+    font-size:10.5px;
+    letter-spacing:1.2px;
+    text-transform:uppercase;
+    color:var(--brass-soft);
+    margin-top:1px;
+  }
+  .topbar-search{
+    flex:1;max-width:320px;
+    display:flex;align-items:center;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.15);
+    border-radius:var(--radius);
+    padding:7px 12px;
+  }
+  .topbar-search input{
+    background:transparent;border:none;outline:none;
+    color:var(--paper);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;
+    width:100%;
+  }
+  .topbar-search input::placeholder{color:rgba(245,241,230,0.45);}
+  .topbar-search svg{flex-shrink:0;margin-right:8px;opacity:0.6;}
+  .view-toggle{display:flex;gap:2px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius);padding:2px;}
+  .view-toggle button{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12px;font-weight:500;
+    padding:6px 12px;border:none;border-radius:2px;background:transparent;
+    color:rgba(245,241,230,0.6);cursor:pointer;
+  }
+  .view-toggle button.active{background:var(--brass);color:var(--ink);font-weight:600;}
+  .spacer{flex:1;}
+  .status-tag{
+    font-family:'SF Mono','Consolas','Menlo',monospace;
+    font-size:11px;
+    color:var(--brass-soft);
+    letter-spacing:0.4px;
+    min-width:70px;
+    text-align:right;
+  }
+  .btn{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:12.5px;font-weight:500;
+    border:1px solid var(--brass);
+    background:transparent;
+    color:var(--brass-soft);
+    padding:8px 14px;
+    border-radius:var(--radius);
+    cursor:pointer;
+    transition:background 0.15s ease;
+    white-space:nowrap;
+  }
+  .btn:hover{background:rgba(168,130,61,0.18);}
+  .btn-solid{
+    background:var(--brass);
+    color:var(--ink);
+    border:1px solid var(--brass);
+    font-weight:600;
+  }
+  .btn-solid:hover{background:#bd9450;}
+  .btn-ghost{
+    border:1px solid var(--line);
+    color:var(--text-mute);
+    background:var(--paper-card);
+  }
+  .btn-ghost:hover{background:#efe9d8;}
+  .btn-danger{
+    border:1px solid var(--oxblood);
+    color:var(--oxblood);
+    background:transparent;
+  }
+  .btn-danger:hover{background:rgba(122,59,50,0.08);}
+  .btn-sm{padding:5px 10px;font-size:11.5px;}
+
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(20,28,22,0.55);
+    display:none;align-items:center;justify-content:center;z-index:1000;
+    padding:20px;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal-box{
+    background:var(--paper-card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px 24px;max-width:380px;width:100%;
+    box-shadow:0 16px 40px rgba(20,28,22,0.35);
+  }
+  .modal-title{font-family:Georgia,'Times New Roman',serif;font-weight:600;font-size:17px;margin-bottom:8px;color:var(--text-dark);}
+  .modal-message{font-size:13.5px;color:var(--text-mute);line-height:1.55;margin-bottom:18px;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;}
+
+  .undo-toast{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:var(--paper);border:1px solid var(--brass);
+    border-radius:var(--radius);padding:12px 16px;display:flex;align-items:center;gap:14px;
+    font-size:13px;box-shadow:0 10px 28px rgba(0,0,0,0.35);
+    opacity:0;pointer-events:none;transition:opacity 0.2s ease, transform 0.2s ease;
+    z-index:1100;
+  }
+  .undo-toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto;}
+  .undo-toast button{
+    background:var(--brass);color:var(--ink);border:none;border-radius:2px;
+    padding:6px 13px;font-weight:600;font-size:12px;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+
+  /* Body layout */
+  .body{display:flex;flex:1;min-height:0;}
+
+  /* Sidebar */
+  .sidebar{
+    width:280px;flex-shrink:0;
+    background:var(--ink-soft);
+    color:var(--paper);
+    overflow-y:auto;
+    border-right:1px solid rgba(0,0,0,0.2);
+  }
+  .sidebar-head{
+    padding:14px 16px 8px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .sidebar-label{
+    font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;
+    color:var(--brass-soft);font-weight:600;
+  }
+  .sidebar-filters{padding:0 16px 10px;display:flex;gap:6px;}
+  .sidebar-filters select{
+    flex:1;min-width:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:11px;
+    background:rgba(255,255,255,0.07);color:var(--paper);
+    border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius);
+    padding:5px 6px;outline:none;
+  }
+  .sidebar-filters select option{color:#111;}
+
+  .breakdown-strip{padding:0 16px 12px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;}
+  .breakdown-label{
+    width:100%;font-size:9.5px;letter-spacing:1px;text-transform:uppercase;font-weight:700;
+    color:rgba(245,241,230,0.4);margin-bottom:2px;
+  }
+  .breakdown-pill{
+    font-family:'SF Mono','Consolas','Menlo',monospace;font-size:11px;
+    background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);
+    color:rgba(245,241,230,0.75);border-radius:20px;padding:4px 9px;cursor:pointer;
+  }
+  .breakdown-pill:hover{background:rgba(255,255,255,0.12);}
+  .breakdown-pill.active{background:var(--brass);color:var(--ink);border-color:var(--brass);font-weight:600;}
+  .breakdown-pill.ghost{background:transparent;border-style:dashed;}
+  .breakdown-pill span{opacity:0.7;}
+  .breakdown-empty{font-size:11px;color:rgba(245,241,230,0.4);padding:2px 0;}
+
+  .acct-list{list-style:none;margin:0;padding:6px 8px 16px;}
+  .acct-item{
+    padding:11px 12px;
+    border-radius:var(--radius);
+    cursor:pointer;
+    margin-bottom:3px;
+    border:1px solid transparent;
+    transition:background 0.12s ease;
+  }
+  .acct-item:hover{background:rgba(255,255,255,0.06);}
+  .acct-item.active{
+    background:rgba(168,130,61,0.16);
+    border:1px solid rgba(168,130,61,0.4);
+  }
+  .acct-item-top{display:flex;align-items:center;gap:8px;}
+  .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .dot-cold{background:var(--steel);}
+  .dot-warm{background:var(--brass);}
+  .dot-strong{background:var(--moss);}
+  .acct-name{font-size:13.5px;font-weight:500;color:var(--paper);}
+  .acct-meta{
+    font-size:11px;color:rgba(245,241,230,0.5);
+    margin-top:3px;margin-left:16px;
+    font-family:'SF Mono','Consolas','Menlo',monospace;
+  }
+  .match-hint{font-size:10.5px;color:var(--brass-soft);margin-top:2px;font-style:italic;margin-left:16px;}
+  .sidebar-empty{
+    padding:20px 16px;font-size:12.5px;
+    color:rgba(245,241,230,0.5);line-height:1.5;
+  }
+
+  /* Main */
+  .main{flex:1;overflow-y:auto;padding:26px 34px 60px;min-width:0;}
+  .empty-state{
+    max-width:420px;margin:60px auto;text-align:center;
+    color:var(--text-mute);
+  }
+  .empty-state h2{
+    font-family:Georgia,'Times New Roman',serif;font-weight:600;font-size:24px;
+    color:var(--text-dark);margin-bottom:8px;
+  }
+  .empty-state p{font-size:13.5px;line-height:1.6;margin-bottom:20px;}
+
+  .acct-header{
+    background:var(--paper-card);
+    border:1px solid var(--line);
+    border-left:4px solid var(--brass);
+    border-radius:var(--radius);
+    padding:18px 22px;
+    margin-bottom:22px;
+  }
+  .acct-header-row{display:flex;align-items:flex-start;gap:16px;justify-content:space-between;}
+  .field-name{
+    font-family:Georgia,'Times New Roman',serif;font-weight:600;font-size:24px;
+    border:none;background:transparent;outline:none;
+    color:var(--text-dark);width:100%;
+    border-bottom:1px solid transparent;
+    padding:2px 0;
+  }
+  .field-name:focus{border-bottom:1px solid var(--brass);}
+  .acct-fields{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;align-items:start;}
+  .field-label-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+  .field-label-row label{margin-bottom:0;}
+  .maps-link{
+    font-size:10.5px;font-weight:600;color:var(--brass);text-decoration:none;
+    display:inline-flex;align-items:center;gap:3px;
+  }
+  .maps-link:hover{text-decoration:underline;}
+  .field-block label{
+    display:block;font-size:10px;letter-spacing:0.8px;text-transform:uppercase;
+    color:var(--text-mute);margin-bottom:4px;font-weight:600;
+  }
+  .field-block input, .field-block select, .field-block textarea{
+    width:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:7px 9px;background:#fff;color:var(--text-dark);
+    outline:none;
+  }
+  .field-block input:focus, .field-block select:focus, .field-block textarea:focus{
+    border-color:var(--brass);
+  }
+  .field-block.full{grid-column:1 / -1;}
+  .field-block textarea{resize:vertical;min-height:44px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;}
+  .tab{
+    padding:9px 16px;font-size:13px;font-weight:500;cursor:pointer;
+    color:var(--text-mute);border-bottom:2px solid transparent;
+    margin-bottom:-1px;
+  }
+  .tab.active{color:var(--text-dark);border-bottom:2px solid var(--brass);}
+
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .section-title{font-family:Georgia,'Times New Roman',serif;font-size:17px;font-weight:600;}
+
+  /* Contact cards */
+  .contact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;}
+  .contact-card{
+    background:var(--paper-card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+  }
+  .contact-card-bar{height:4px;width:100%;}
+  .bar-decision-maker{background:var(--brass);}
+  .bar-gatekeeper{background:var(--moss);}
+  .bar-influencer{background:var(--steel);}
+  .bar-neutral{background:var(--stone);}
+  .bar-blocker{background:var(--oxblood);}
+  .contact-card-body{padding:13px 15px;}
+  .contact-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .contact-name{font-weight:600;font-size:14.5px;}
+  .contact-title{font-size:12px;color:var(--text-mute);margin-top:1px;}
+  .type-pill{
+    font-size:9.5px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;
+    padding:3px 7px;border-radius:20px;color:#fff;white-space:nowrap;
+  }
+  .pill-decision-maker{background:var(--brass);}
+  .pill-gatekeeper{background:var(--moss);}
+  .pill-influencer{background:var(--steel);}
+  .pill-neutral{background:var(--stone);}
+  .pill-blocker{background:var(--oxblood);}
+  .meta-row{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap;}
+  .role-tag{
+    font-size:10px;font-weight:600;letter-spacing:0.3px;
+    color:var(--text-mute);background:#EFE9D8;
+    padding:3px 8px;border-radius:20px;white-space:nowrap;
+  }
+  .power-wrap{display:flex;align-items:center;gap:5px;}
+  .power-dots{display:flex;gap:2px;}
+  .power-dot{width:7px;height:7px;border-radius:50%;background:var(--line);border:1px solid var(--stone);}
+  .power-dot.filled{background:var(--brass);border-color:var(--brass);}
+  .power-num{font-family:'SF Mono','Consolas','Menlo',monospace;font-size:10.5px;color:var(--text-mute);}
+  .power-unrated{font-size:10.5px;color:var(--text-mute);font-style:italic;}
+  .contact-sub{
+    margin-top:9px;font-size:11.5px;color:var(--text-mute);
+    font-family:'SF Mono','Consolas','Menlo',monospace;line-height:1.7;
+  }
+  .contact-sub .flag{color:var(--oxblood);font-weight:600;}
+  .contact-actions{display:flex;gap:6px;margin-top:11px;}
+  .reports-line{font-size:11.5px;color:var(--text-mute);margin-top:4px;}
+  .reports-line b{color:var(--text-dark);font-weight:600;}
+
+  /* Edit form (inline expand) */
+  .edit-panel{
+    background:var(--paper-card);border:1px solid var(--brass-soft);
+    border-radius:var(--radius);padding:16px;margin-bottom:14px;
+  }
+  .edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .edit-grid .full{grid-column:1/-1;}
+  .edit-actions{display:flex;gap:8px;margin-top:14px;justify-content:flex-end;}
+
+  .call-log{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;}
+  .call-log-title{font-size:10.5px;letter-spacing:0.8px;text-transform:uppercase;color:var(--text-mute);font-weight:600;margin-bottom:8px;}
+  .log-entry{display:flex;gap:10px;font-size:12.5px;margin-bottom:7px;line-height:1.5;}
+  .log-date{font-family:'SF Mono','Consolas','Menlo',monospace;color:var(--brass);flex-shrink:0;font-size:11.5px;padding-top:1px;}
+  .log-add{display:flex;gap:8px;margin-top:8px;}
+  .log-add input[type="date"]{width:140px;flex-shrink:0;}
+  .log-add input, .log-add textarea{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12.5px;
+    border:1px solid var(--line);border-radius:var(--radius);padding:6px 8px;outline:none;
+  }
+  .log-add textarea{flex:1;resize:none;min-height:32px;}
+
+  /* Map */
+  .map-wrap{overflow-x:auto;padding-bottom:20px;}
+  .map-canvas{position:relative;display:flex;gap:52px;min-height:260px;padding:10px 6px;}
+  .map-col{display:flex;flex-direction:column;gap:16px;min-width:190px;}
+  .map-col-label{
+    font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:700;
+    color:var(--text-mute);margin-bottom:4px;
+  }
+  .map-node{
+    background:var(--paper-card);border:1.5px solid var(--line);
+    border-radius:var(--radius);padding:9px 11px;font-size:12.5px;
+    position:relative;z-index:2;
+  }
+  .map-node.node-decision-maker{border-color:var(--brass);box-shadow:0 0 0 3px rgba(168,130,61,0.12);}
+  .map-node-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;}
+  .map-node-name{font-weight:600;}
+  .map-node-title{font-size:11px;color:var(--text-mute);margin-top:1px;}
+  .map-node-role{font-size:9.5px;color:var(--text-mute);margin-top:3px;letter-spacing:0.2px;}
+  .power-badge{
+    flex-shrink:0;width:20px;height:20px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'SF Mono','Consolas','Menlo',monospace;font-size:10px;font-weight:600;color:#fff;
+  }
+  .power-badge.p5{background:var(--oxblood);}
+  .power-badge.p4{background:#9C5A38;}
+  .power-badge.p3{background:var(--brass);}
+  .power-badge.p2{background:var(--steel);}
+  .power-badge.p1{background:var(--stone);}
+  .map-svg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;}
+  .map-empty{color:var(--text-mute);font-size:13px;padding:30px 0;}
+
+  /* Route view */
+  .route-grid{display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;}
+  .route-panel{background:var(--paper-card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;}
+  .route-panel-title{font-family:Georgia,'Times New Roman',serif;font-size:16px;font-weight:600;margin-bottom:12px;}
+  .route-avail-item{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:9px 10px;border-bottom:1px solid var(--line);font-size:13px;
+  }
+  .route-avail-item:last-child{border-bottom:none;}
+  .route-avail-name{font-weight:500;}
+  .route-avail-meta{font-size:11px;color:var(--text-mute);font-family:'SF Mono','Consolas','Menlo',monospace;margin-top:1px;}
+  .route-stop{
+    display:flex;align-items:flex-start;gap:10px;
+    padding:10px 11px;border:1px solid var(--line);border-radius:var(--radius);
+    margin-bottom:8px;background:#fff;
+  }
+  .route-stop-num{
+    flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--brass);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;font-family:'SF Mono','Consolas','Menlo',monospace;
+    font-size:11px;font-weight:700;
+  }
+  .route-stop-body{flex:1;min-width:0;}
+  .route-stop-name{font-weight:600;font-size:13px;}
+  .route-stop-meta{font-size:11px;color:var(--text-mute);margin-top:1px;}
+  .route-stop-actions{display:flex;flex-direction:column;gap:3px;}
+  .route-stop-actions button{
+    background:transparent;border:1px solid var(--line);border-radius:2px;
+    width:22px;height:20px;cursor:pointer;font-size:11px;color:var(--text-mute);line-height:1;
+  }
+  .route-stop-actions button:hover{background:#efe9d8;}
+  .route-stop-actions button:disabled{opacity:0.3;cursor:not-allowed;}
+  .route-empty{font-size:12.5px;color:var(--text-mute);padding:10px 2px;}
+
+  @media (max-width:820px){
+    .sidebar{width:220px;}
+    .acct-fields{grid-template-columns:1fr;}
+    .edit-grid{grid-template-columns:1fr;}
+    .main{padding:18px;}
+    .route-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="data:image/png;base64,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6eijj9bll19+R61WizYVsvn3FpD2Pg8NDS1PJpP68Ic/HPzqV7+ac+3XBkTa95fLZV1++eU67LDDvppIJKKQTSQSmpyc3JDL5aJj/eAHP/iGI488UpI61oqPh3d8YF+cLTecSCR0++23a+3atcGKFStukqRisVjt6+ubcwsEsCsEPLyWTqf1+OOPP2jNutYk2stR9EEQ6LzzzlOz2VQ2m1WpVJro7jPHzOIj803867PPPlvHHXecs1C377f31lpJJicnN1iB6v3vf79SqZS2bt066+tbi4s9b19fn0ZHR/Xxj3/8DclkMgr++FS1ZDKpN73pTe7Nb35z9DzxAkW826F7cKe0o389mUyqWq3qox/9qJLJpJ566qm323OUy+WerBSIAxsBD68lEglt3Ljx+P/4j//oGHUcnzY1H7a06Jo1a/THf/zHrl6vs0/3HrDrYZvXxN87W3b2iiuukDT9XluttnvpWvv+gYGB/B133BF8/etf18jIyKyvb8E9NTUV/dv2RWv06le/2lnfu60m12q1NDg4uOaiiy5SOp3uGOwodfb7p9Pp6DhtV0HbtTGRmN6W96qrrtK6deuCeJ98fEAjMB98guC1RqOher2u7373ux0jsHs1Ajm+wM0ll1yigw8++G3xZmbMzgbOWYCaVCqlZrOpNWvW6M1vfrOzEI33rdv7XCgUohH+knTJJZesf/rpp2d9bat525+VSkVDQ0OSpCuuuCIa8NZoNJTP59XX16c///M//9YJJ5zQUSiRdh7UFx8BH1821wb13XffffrEJz4RWPeRjQuxViaa6DFfBDy8ZjffH/7whzttuduLEM7lcqrVanLO6XWve51OP/30z1otlD74uYkNLpPUOcXQVs+7+OKLlc/nRyXNOC+8UqlEUw4TiYSeeOKJFbfffvusr2197KlUSvV6PdpgZnJyUn/0R3+kq6++2tko/lKppBe+8IXusssui47bauZ2PFb4sKb/7lkC9r2bN2/WzTffrCAIVC6XtWTJkjW2Zaz9LNPgMF8EPLyXz+f1jW9847xSqRStGFav13t2A43X2K+99lqdeeaZzgZYxRc76Z6Hbc203c3MFhSNRmPdD3/4Q33/+9/XD3/4Q/3gBz/Qfffdpx/+8If6yU9+ogcffFD33ntvNAK8e+W3Xol3ZeyNQovVaKXpQO/ue85kMjr22GN13nnnjUuK1m3v3tNe2lFoS6fTuuSSS4J///d/7/ie+D7x9tzGpsRJimrxZ5xxhp773Oc+aP/+kY98RKlUStVqdacd4+Kfp/h1t4WW4nP+7777bt16662BDc7bsmXLPfHvl+a+lgKwK4zigNeshlSv1z+3fv36z46OjiqVSvW0f9NCYvtobn3gAx/QyMiIu+GGGwILEpv+5ZyL+ma7Ayq+Y5j1N7/pTW8KJEU/ay0D9XpdYRjqggsucCtWrNDAwID6+vrUarV6fn4LydaSTyaTevOb36x7773XPfHEE4EV1nbVCmMb8fyv//W/dNNNN6ndbqtQKETBO9f356CDDtK1116r//Jf/sv573znOz95zDHHyDmnfD6vbdu2aXh4eLc/bwU2KxBMTk4qm83qlltuYRAm9jo/7gLALsT7Pm+44QYlk8loFHOvakg2Bcpqlc997nP1nve8R5dffrk78sgjf5TJZNRqtaLQsZ3mRkZGjokfp22CYpuKtNttlUollUqlqEBQLpdVqVR04oknus9//vPu6quv1qpVqxSGoarValT7tdXwFjvbmlaSjj32WOXz+ei6ZbPZXS7fa4WnL33pS8F9992nQqEQLTQjKdpEZzaJREInn3yyrrjiik/+z//5PzUwMBAVEuayWJIVJKx1oL+/X5/+9Ke1du1adovBXkfAw2vxucg333xz8Pjjj0frfPequTkepMViUc1mU8uWLdN73vMe3XvvvS+96KKL3NKlS0+3AVQWTMVi8ZFsNtsxb9o5p1QqpVwup/7+/miOtg0WPOmkk9xtt93mvv71r+u//tf/2tG8bU3G9r1zXQ9/f5dMJqMw3rZtm+r1uoIgULVa3eUmPLZ6oXNO11xzTdSsPzk52bEN7mycc6rVavof/+N/dNTWn3nmmTlPY7Od5drttp588kldccUVAYMwsS/QRA/v5XK5aCDXxz72MX3mM59Rq9WKBlTNRxiGUU3OmoEtWBOJhJYvX65rr71WF1xwwR1r167VAw88oN/85jfasGGDnn766Qva7fZEu90eD8NwQxAE+Uwm89J8Pv+Gvr6+U7LZrA455BAtXbpUL37xi3XSSSfp937v96K+3mw2q6eeekrLli2LNm2xJvqZFvZZjKyJ286nv78/GtsQX1xmJs45ZbNZ3XfffcHf//3fu3PPPVf9/f1RrXoum8FYC4LV/u04DjrooDmfgw0UtC1ly+VytNMdQY+9iYCH1yzcbXewr33ta+e9853v/OzRRx/dk+eP71EehmFUaLBBfFbLW7Zsmd74xjfqT//0T6MCQKvV+qQ9j+0gt7u5+bZlarz/eMWKFdHrxadYSYq2G13MbGc2W8kul8tFtXNp9kF/1n3yiU98Qi972ct0+OGHS5oedT/XAp4NkLOulj1ZgKbZbEZL0/7f//t/9cUvfjGIz4kH9iaa6OG12BankqQtW7Z87v3vf782bdrUkz74IAiifnN7Dat12tSrUqkUBUQ6nVaxWFSlUolCyx72s61Wq2O6VLFYjNZWTyQSmpqa6liYxVY9s3Cv1+tehLuxvdsbjUZUa59rF4SNdfj5z38efOpTn9ppvMRcNBqN6LWsJah76dldsbn9Gzdu1F/91V91NNcDexsBD6/V63UNDAzkbWBdGIa68847g29961s9ucnaCO++vr5oVLdNc6tUKspms+rv7+9YxGVgYECFQiHqF7Zau9XiU6mUstmscrmcGo2GBgYGNDQ0pFarpUajocHBQQ0ODkZhEX/tcrmsbDbbsc3qYmZL1NojDEMNDw8fJc1tKmAikdDWrVsfkaSPfvSjwU9+8hPV6/Wdprjtjo3kD8NQAwMDarfbymazHdMSd/f6qVRKd911l7773e8GuVwuuo4sRYu9jYCH90qlUtVqyHZT/ehHP6of/ehHUY0s3lw6NTUV1fx3F5Iz3aTjc6HjTcB2o4+bSw07/j3dfevxRVbsteNrotv/xXdLs/NdLKz/OwxDBUGgdDqtcrm8bq4/b9fPAv36669XNptVo9HoWL/ANq1xzu3Ut5/NZqPWFmnH+2rvdbw232g0Op6z3W5r27Ztuuqqqz4pdW6uwzx37G0EPLxmodDdV/uLX/wieMMb3nDKxMSEJiYmomlTlUpFg4ODCoJApVKpI0Ct5mVT3hbDKHXrA7bR9jZFT9qx6YnPksmk8vm8qtWqcrmc7rjjjuDmm2+OrrfNpogvKWsFM+simU18gRx7TZvaGASB3vWud2liYuJCafozZAPsgL2NgIfXbPSzhXEqlZItPTo+Pr72hBNO+Kz1ZzvnOmrd3TVs2xpW0ozTs/ZH22u8mpqaUrvdjgov0tzmcS92tj5ANptVrVZTs9nUhz/84cp//Md/ROFvCwiFYdgR6nNZ6bC74GifGeumeeihh/R3f/d3Qbw7gcF12FcIeHgtvoBMKpVSrVbTxMTEQ4lEQkNDQ8vXr1//9uOPP/68u+66S9lsNhoAJynqx45vKDJTU/v+rNFoqK+vT4ODg2o2m6rVah3r8fvOWmCGh4ffJklLlixZ89hjj/Vdf/31UYBb+KZSqY6FhubSQhMEQTQWwjSbTRUKBdXrdV177bUdzzM0NLS8d2cH7B4BD6/19/fnJUXTm+L7idse4mEYrn/9618ffPjDH44GwNVqtaif1kZxx8Wnau3PMplMNBjMBu7ZPuQHAms+37Rp0+ek6TXfty8Ve+bjjz8erSxo1zI+YHGu19f2qbc+deuT/+xnP6t/+qd/CrLZbFSIqFarGyR5tZww9l98wuA12z5Umm5OzWQyymQyGh4ePsrCfnx8/J52u61rr732Dy+99FI98cQTarfbHc2tqVQqqtnZvy2WG7SFXLVa1bp10+PTerHIz2JQq9Wi62TXs16va+vWrX9/+eWXq9Vqqb+/vyPkgyDYo1kI1l1jTe/9/f166qmn9JnPfEbSjrEO2zcQiloKDpRWFCycxXGHAuYhvviMzREvl8vrrM/dBlnVarVHPvKRjwSnnXbaZ7/3ve9FfdcmmUx23JQXQx/8li1blEqlVC6Xdf311+vcc8/VE088IenAGGRnI9kLhULUTSNN16Bvu+224Nvf/rakHavNSdqj7VrjI+htpH6lUtEXvvAFPfroo4FN6bPBnva1HRuwNxHw8F681m03YWtOrVQq0WCzarWqQqGgp5566u1vetObgjPOOEOPPfaYxsfHo+eK1+rmutjJQlqyZIluuOEGnXbaabr66qsL999/f/DYY4+pVqsdEIPsLKQrlUo0n91G1WezWV133XXatGmTEolEtFCQ1cTnMo3NdgmUpoN7ampKDz/8sD7zmc9cJknbtm1bZ4XIWq2mXC7XseQtsDcR8Ae4+HzvfD4f3aziI8vn+7AmzEQioVKppGw2q76+vn1Wg7EgbrfbUd9z/LXjNVkbYFepVPTNb34zWL16dXDOOefon/7pn1QsFqOm22azqWw2O2M/rfXP23S6+O5muzvn+PfZI/789v/dc/RtIGD8HNatW6cHHnhAxx57rM4///zgoYceCorFYjWTyejiiy8en2vrg713Vvu01+7r68tLO2qjAwMDo61Wa10mk+lo9ZjvZ0ea/izGB8Ttyecm/v7Z+xVfje7+++8Pbr75ZknTKwbW63UNDg4qDENlMpk5HaN9riVpcHBQ11xzjTZu3Phhay2wz1S73Y5aB+ZaOHTOKZlMqlardSyItG3btp68v7b9sKSdVlScSwsG9m+LZzgw9opkMqmBgYGjSqXSOrvxJZPJaOes+a6G1mw2o/nAfX196uvrU61Wm9MqYPuLb37zm8E3v/lNHXnkkT969atf/dLXvva1Wr16tdLpdNRsHw/w+KIopjtQ4+EcX4d+d8Eb/38rZNhiN4lEQuVyWQ8//LDuuece3XnnnfrZz34WxNdPtwLH7373uyX33XefO+2002Y990MOOUS5XO7k8fHxtTZHvFwuR2MbbJ32qampieHh4WNarZYGBwd3Os9nK5lMamhoKPp7NpvtWCymFwMdv/CFL4yvWbNm7EUvelH0b0EQaGJiouO1Z2Ihbq0h119/vb7//e8/x97v+apUKh2tC9YKYNP+erEWg32m4jMHbJDhYuiGwq4R8Ae4MAw1NTW1zm6cIyMjxxSLxWjO8Fx23Noda5K0GsvWrVuVTqejEe2LYc/ywcHB0Vwu98qnnnrq+Ouvv15/8zd/o5e85CXu2GOP1Zo1a7R06VKtXLlSy5Yti36mXq9Hi6tYACeTyY796eN/Soqm89nDwjH+c1aosL//8pe/1JNPPqkHHnhA3//+9/WLX/yiEA9fmwlgYROGoRqNhh566CG97GUvm3Wg4C9/+Us556p2fKlUarmkaCR4vPY3MjJy5r//+79rxYoVyuVyqtVq826Kbjab0VTHzZs3q6+vT4VCQZVKpSfhXigU9Pjjjy+544473KpVq1Sr1TQyMqJkMqnR0dFZP5/1ej3aOGZ8fFy33HKLJicnN9iStPO1YsWKmyYnJ1Wv19Vut1UsFpXL5ZTP51WpVOZdgNq2bZuy2WzUbWEtDNlsdqeWISw+FM/2oUQioZe85CXu/vvv7xiFHV9Fq91u66tf/are/OY3B/tipG02m41267Jf5qOPPtoNDw9H/ZbzUa1W1d/fHzUH9vf367777lu0+2HbOvFhGEZbgOZyufzIyMhNhx9++Jl/9Ed/pBNPPFGrV6/WEUccscvnsRr/XHaRM08//bR+9atf6cEHH9T999+vRx999MHJycnL2u32RKPReMTmuBtbu926Sewz12g0dPDBB7/t1a9+9Wc3bNiw29fM5XK66667Ats4x7altZaKTCYTNUGn02kdf/zxrtVqqdVqReE8H/a5SaVSGhgY0IMPPhhYsNlqdL2QyWT0B3/wB84+oxs3bnxieHh41Wyf03q9roMPPlibN29WNpvVv/zLvwSSoi1u57oa3u4ce+yxTpq+FuVyOepK68VUzYMOOkg/+9nPztu0adPnrLnePi/df5pkMqkvf/nL7k//9E87nisMw+jzEYahTjnlFD3wwANkzD7ktt+wo0xZ0KM5wOzPAR9v6rMNU/Z0a8yZtFotDQ0NLa9WqxsajUbUrGrLx+7vNQRrardm+Lju2ne8NpvJZJRKpfJHHnlkJZfLaWBgQMPDwxoaGtLAwIDy+bxSqZSGhoaiwkK1WlW5XFapVFKlUlGj0dD69etVLBa1ZcuW8yYmJj5nhYr463Wzm7KkqCYtacZAnC2A7TPZ398f9TPP9Dx2TLYinE0160VBrtdN8t2GhoaWT05ObpCmfx8GBwdP37x589d2NcYizjmnvr6+0ampqQlpeiS9dUv1gq20Z9P9uj+Dvfj9NOl0eqdCAwG/uHQHPE30Bzj7INi+28ZuJL24UdnN01ho9Kqfcm/qvtlZqFsTutW+LeCseX37eIbqI488EtjPxqdHzTTgzr5nptC177farNu+BG+hUIhqy/Z8uwp+C+VsNqtsNjtar9cn5jrYy8ZnxAsP0o5FXqxAaNfTOdfzWQZWcHDb1zPoxYI92wewbbDnrdfr2rx589ekuQ2E2z6ocMJ+3gqt8VUQ5yN+fvENk6yC0L0xzp4aHR1d3Wg0HqpUKh3dEfb8i7WlDdMI+ANc965aZmhoaHmlUtkw31/wZDIZNdVa33G8n3l/F29piS90I+1o/bDvSyaTUS0rXnCyG/9M59vditPdUmB9ofazti/67m7w8T56q73ncrmoWXf7egATczn/XC6narUaFWa6a3jdfdRWg5up5vdstdvtqCUiPoOgF83z9n506+vr26OaeD6fV71ej97vXq43b+va23HGn3u+iy1NTEw8FP97fDCfXUcsXgQ8JHVOiwnDcKda93yeV9qxp7Y0fROxm9W+mir3bFkoSuqYQmS1PatxW416pp/vFu93n60bJj5NbaYpcvZ88Rpkd0HCRlxL0++9db0kk8lZa6lWg7Tmdntdm//d/bmJH8dMTcp7Kt5iYsfRaDSUTqd71vpjhahmsxk113ePZ9gVW5nOClq2qJKNfp/v+VshMv45sOsQL2A+WzZWwNbTj48ZsBX3sHgR8Jj3TWhP9WLg0UKY6Wa3u77wXdlVbX53djeae7ZjiIeAvffx5vS56O6+iX9m4ucSf85efK7sOez8rfbaq7X0u7sSrGC7J9enew0C04vz7w7w+OegF10g3aEeZ9NbsXix0A0AAB4i4AEA8BABDwCAhwh4AAA8RMADAOAhAh4AAA8R8AAAeIiABwDAQwQ8AAAeIuABAPAQAQ8AgIcIeAAAPETAAwDgIQIeAAAPEfAAAHiIgAcAwEMEPAAAHiLgAQDwEAEPAICHCHgAADxEwAMA4CECHgAADxHwAAB4iIAHAMBDBDwAAB4i4AEA8BABDwCAhwh4AAA8RMADAOAhAh4AAA8R8AAAeIiABwDAQwQ8AAAeIuABAPAQAQ8AgIcIeAAAPETAAwDgIQIeAAAPEfAAAHgotdAHcKBrt9tKJKbLWfV6XdlsVmEYqt1uS5KCIFjIwwNwgEulUspkMqpUKkokEmq1Wmo2mwt9WJgDavALzDnX8XW73Vaj0dDAwMDydDq9gEcG4EDnnFOr1VKlUpEkpdNpjYyMHCNJpVJpQY8Ns6MGvx8Iw1DJZFLJZFKJREIvf/nL9X/+z/9Zn8lklM1mF/rwABygstmsWq2WpB0tjMViUWvWrFF/f/8CHx1mQ8AvsGQyGTXHt1otpVIpLVu2TGeeeaZyuZzCMFzgIwRwoKrX60okEsrlcnLOKQgCbdmyRSMjI6pWq8rn8wt9iNgNAn6BOecUhmH0S9RoNJTNZpXJZNRut5VMJhf6EAEcoAqFQlTJsPFAY2NjkkS4LwIE/AKz5i9p+hfImuRt4J3V7gFgX0skElElIwxDhWGoIAiUTqfVaDSUyWQW+AixOwT8ArOBdNb81Wg01G63o74vBtoBWCjtdlv1el25XE7JZFJBEESVD1oX938E/AJzzkXN9Ol0uqNEnE6nqcEDWDCJREKZTCZqno/P+iHg938E/D6QSqUUBIGazaay2axqtZoKhYKk6Wb5eKm4267+HQD2hXiQzxTqlUpFhUIhGjBslZV4YQALg4Dfy2xhiLh0Oq1EIsEIeQCLWjKZjFodbRZQIpFQqVRSsVhc4KMDAb+XxVekS6VSGhsbi5q7aOICsJhZqLfbbdVqtWhufBiGWrVqlX7xi18s8BEe2FgHdS8LgiAanNJsNpVKpfT617/eFYtFtdvtqKkeABaber2u4eFhNZvNqKm+Xq8rn8/ra1/7WtDdeom9y23vF7HuEQJ+H0mlUlFT/cjIyDFbt259JJ/Pq9FoLPCRAcCzE4ah4vexTCajarWq0dHR1RMTEw8t8OEdcLoDHntZX1+fpB1N9PF5pQDgE7u3sUnWwnDbtdtt1263SfmFYHPb+SUAsJil02mlUtNDuWwFzvjAO+xbBPwCSCaTUU1e0m6nxQHAYpJMJqOZQYYFuhZGd8BThQQAwAPdffBUIwEA8BABDwCAhwh4AAA8RMADAOAhAh4AAA8R8AAAeIiABwDAQwQ8AAAeIuABAPAQAQ8AgIcIeAAAPETAAwDgIQIeAAAPEfAAAHiIgAcAwEMEPAAAHiLgAQDwEAEPAICHCHgAADxEwAMA4CECHgAADxHwAAB4iIAHAMBDBDwAAB4i4AEA8BABDwCAhwh4AAA8RMADAOAhAh4AAA8R8AAAeIiABwDAQwQ8AAAeIuABAPAQAQ8AgIcIeAAAPETAAwDgIQIeAAAPEfAAAHiIgAcAwEMEPAAAHiLgAQDwEAEPAICHCHgAADxEwAMA4CECHgAADxHwAAB4iIAHAMBDBDwAAB4i4AEA8BABDwCAhwh4AAA8RMADAOAhAh4AAA8R8AAAeIiABwDAQwQ8AAAeIuABAPAQAQ8AgIcIeAAAPETAAwDgIQIeAAAPEfAAAHiIgAcAwEMEPAAAHiLgAQDwEAEPAICHCHgAADxEwAMA4CECHgAADxHwAAB4iIAHAMBDBDwAAB4i4AEA8BABDwCAhwh4AAA8RMADAOAhAh4AAA8R8AAAeIiABwDAQwQ8AAAeIuABAPAQAQ8AgIcIeAAAPETAAwDgIQIeAAAPEfAAAHiIgAcAwEMEPAAAHiLgAQDwEAEPAICHCHgAADxEwAMA4CECHgAADxHwAAB4iIAHAMBDBDwAAB4i4AEA8BABDwCAhwh4AAA8RMADAOAhAh4AAA8R8AAAeIiABwDAQwQ8AAAeIuABAPAQAQ8AgIcIeAAAPETAAwDgIQIeAAAPEfAAAHiIgAcAwEMEPAAAHiLgAQDwEAEPAICHCHgAADxEwAMA4CECHgAADxHwAAB4iIAHAMBDBDwAAB4i4AEA8BABDwCAhwh4AAA8RMADAOAhAh4AAA8R8AAAeIiABwDAQwQ8AAAeIuABAPAQAQ8AgIcIeAAAPETAAwDgIQIeAAAPEfAAAHiIgAcAwEMEPAAAHiLgAQDwEAEPAICHCHgAADxEwAMA4CECHgAADxHwAAB4iIAHAMBDBDwAAB4i4AEA8BABDwCAhwh4AAA8RMADAOAhAh4AAA8R8AAAeIiABwDAQwQ8AACLUDqdjr7O5/OqVquSpCAI1Gq1FCzUgQEAgN5xzjn7ut1uU4MHAGCxymQy6u/vVxBM19fr9fp0uCcSStk/AgCAxSOZTKrRaKjRaKi/v19bt27VyMiIJKlSqSgIw9DN8hwAAGA/45xTMpmUJFWrVeXzedXrdWUyGQVBoCDeZg8AABaPSqUi55z6+vpUr9eVzWYlTTfVB+12m4AHAGCR6e5ibzQaSiaTSiQS1OABAFisms1mNFXOau/tdlthGCqdTuv/A9RHhZ23/2PeAAAAAElFTkSuQmCC" alt="The Galaxy Mindset">
+      <div class="brand-text">
+        <div class="brand-title">Territory</div>
+        <div class="brand-sub">know your accounts. know your people.</div>
+      </div>
+    </div>
+    <div class="topbar-search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="searchInput" placeholder="Search accounts or people…" oninput="onSearch()">
+    </div>
+    <div class="view-toggle">
+      <button id="viewBtnAccounts" class="active" onclick="setAppView('accounts')">Accounts</button>
+      <button id="viewBtnRoute" onclick="setAppView('route')">Route</button>
+    </div>
+    <div class="spacer"></div>
+    <span class="status-tag" id="statusTag">ready</span>
+    <button class="btn btn-ghost btn-sm" onclick="exportData()">Export</button>
+    <button class="btn btn-solid" onclick="addAccount()">+ New Account</button>
+  </div>
+
+  <div class="body">
+    <div class="sidebar">
+      <div class="sidebar-head"><span class="sidebar-label" id="acctCount">Accounts</span></div>
+      <div class="sidebar-filters">
+        <select id="stateFilterSelect" onchange="onStateFilter()">
+          <option value="">All states</option>
+        </select>
+        <select id="cityFilterSelect" onchange="onCityFilter()">
+          <option value="">All cities</option>
+        </select>
+      </div>
+      <div class="breakdown-strip" id="breakdownStrip"></div>
+      <ul class="acct-list" id="acctList"></ul>
+    </div>
+    <div class="main" id="main"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle">Are you sure?</div>
+    <div class="modal-message" id="modalMessage"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost btn-sm" id="modalCancelBtn">Cancel</button>
+      <button class="btn btn-danger btn-sm" id="modalConfirmBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="undo-toast" id="undoToast">
+  <span id="undoToastMsg"></span>
+  <button onclick="undoDelete()">Undo</button>
+</div>
+
+<script>
+const STORAGE_KEY = 'territory-crm-data';
+let state = { accounts: [], route: [] };
+let selectedId = null;
+let activeTab = 'contacts';
+let editingContactId = null;
+let searchTerm = '';
+let stateFilter = '';
+let cityFilter = '';
+let appView = 'accounts';
+let saveTimer = null;
+let lastDeleted = null;
+let undoTimer = null;
+
+const TYPES = [
+  {id:'decision-maker', label:'Decision-maker'},
+  {id:'gatekeeper', label:'Gatekeeper'},
+  {id:'influencer', label:'Influencer'},
+  {id:'neutral', label:'Neutral'},
+  {id:'blocker', label:'Blocker'}
+];
+
+const ROLES = [
+  {id:'md-do', label:'MD / DO'},
+  {id:'np-pa', label:'NP / PA'},
+  {id:'rn-ma', label:'RN / MA'},
+  {id:'office-manager', label:'Office Manager'},
+  {id:'admin', label:'Administrative Staff'},
+  {id:'other', label:'Other'}
+];
+
+function roleLabel(id){ const r = ROLES.find(x=>x.id===id); return r ? r.label : ''; }
+
+function powerDotsHtml(power){
+  const p = parseInt(power) || 0;
+  if(!p) return '<span class="power-unrated">not rated</span>';
+  let dots = '';
+  for(let i=1;i<=5;i++){ dots += `<span class="power-dot ${i<=p?'filled':''}"></span>`; }
+  return `<div class="power-wrap"><div class="power-dots">${dots}</div><span class="power-num">${p}/5</span></div>`;
+}
+
+function mapsUrl(acct){
+  const q = [acct.address, acct.city, [acct.state, acct.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+}
+
+function uid(p){ return p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(d){
+  if(!d) return '—';
+  const dt = new Date(d + 'T00:00:00');
+  if(isNaN(dt)) return d;
+  return dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+function isOverdue(d){
+  if(!d) return false;
+  return new Date(d+'T00:00:00') < new Date(todayStr()+'T00:00:00');
+}
+
+async function init(){
+  setStatus('loading…');
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    state = res && res.value ? JSON.parse(res.value) : { accounts: [] };
+  }catch(e){
+    state = { accounts: [] };
+  }
+  if(!Array.isArray(state.route)) state.route = [];
+  setStatus('ready');
+  render();
+}
+
+function scheduleSave(){
+  setStatus('saving…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveData, 500);
+}
+async function saveData(){
+  try{
+    const res = await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
+    setStatus(res ? 'saved' : 'save failed');
+  }catch(e){
+    setStatus('save failed');
+  }
+}
+function setStatus(t){ document.getElementById('statusTag').textContent = t; }
+
+function getAccount(id){ return state.accounts.find(a => a.id === id); }
+
+function render(){
+  renderSidebar();
+  if(appView === 'route'){
+    renderRouteView();
+  }else{
+    renderMain();
+  }
+}
+
+function setAppView(v){
+  appView = v;
+  const ab = document.getElementById('viewBtnAccounts'), rb = document.getElementById('viewBtnRoute');
+  if(ab) ab.classList.toggle('active', v==='accounts');
+  if(rb) rb.classList.toggle('active', v==='route');
+  render();
+}
+
+function accountFieldsMatch(a, term){
+  return (a.name||'').toLowerCase().includes(term) || (a.specialty||'').toLowerCase().includes(term) || (a.city||'').toLowerCase().includes(term);
+}
+function matchingContactNames(a, term){
+  if(!term) return [];
+  return a.contacts.filter(c => (c.name||'').toLowerCase().includes(term)).map(c => c.name);
+}
+
+function renderSidebar(){
+  const list = document.getElementById('acctList');
+
+  const stateSel = document.getElementById('stateFilterSelect');
+  const states = Array.from(new Set(state.accounts.map(a => (a.state||'').trim()).filter(Boolean))).sort();
+  stateSel.innerHTML = '<option value="">All states</option>' + states.map(s => `<option value="${esc(s)}" ${stateFilter===s?'selected':''}>${esc(s)}</option>`).join('');
+
+  const citySel = document.getElementById('cityFilterSelect');
+  const cityPool = state.accounts.filter(a => !stateFilter || (a.state||'').trim() === stateFilter);
+  const cities = Array.from(new Set(cityPool.map(a => (a.city||'').trim()).filter(Boolean))).sort();
+  citySel.innerHTML = '<option value="">All cities</option>' + cities.map(c => `<option value="${esc(c)}" ${cityFilter===c?'selected':''}>${esc(c)}</option>`).join('');
+  if(cityFilter && !cities.includes(cityFilter)){ cityFilter = ''; citySel.value = ''; }
+
+  const filtered = state.accounts
+    .filter(a => !stateFilter || (a.state||'').trim() === stateFilter)
+    .filter(a => !cityFilter || (a.city||'').trim() === cityFilter)
+    .filter(a => !searchTerm || accountFieldsMatch(a, searchTerm) || matchingContactNames(a, searchTerm).length > 0)
+    .sort((a,b) => (a.name||'').localeCompare(b.name||''));
+
+  document.getElementById('acctCount').textContent = `Accounts (${state.accounts.length})`;
+  renderBreakdown();
+
+  if(filtered.length === 0){
+    list.innerHTML = `<div class="sidebar-empty">${state.accounts.length===0 ? 'No accounts yet. Add your first one above.' : 'No matches.'}</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(a => {
+    const dotClass = a.temperature === 'strong' ? 'dot-strong' : a.temperature === 'warm' ? 'dot-warm' : 'dot-cold';
+    const cityState = [a.city, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    const contactHits = searchTerm ? matchingContactNames(a, searchTerm) : [];
+    const showHint = searchTerm && contactHits.length > 0 && !accountFieldsMatch(a, searchTerm);
+    return `
+      <li class="acct-item ${a.id===selectedId?'active':''}" onclick="selectAccount('${a.id}')">
+        <div class="acct-item-top">
+          <span class="dot ${dotClass}"></span>
+          <span class="acct-name">${esc(a.name || 'Untitled account')}</span>
+        </div>
+        <div class="acct-meta">${a.contacts.length} contact${a.contacts.length===1?'':'s'}${cityState ? ' · ' + esc(cityState) : ''}${a.specialty ? ' · ' + esc(a.specialty) : ''}</div>
+        ${showHint ? `<div class="match-hint">matched person: ${esc(contactHits.join(', '))}</div>` : ''}
+      </li>`;
+  }).join('');
+}
+
+function onStateFilter(){
+  stateFilter = document.getElementById('stateFilterSelect').value;
+  cityFilter = '';
+  renderSidebar();
+}
+function onCityFilter(){
+  cityFilter = document.getElementById('cityFilterSelect').value;
+  renderSidebar();
+}
+function pickStateFilter(s){
+  stateFilter = s;
+  cityFilter = '';
+  renderSidebar();
+}
+function pickCityFilter(c){
+  cityFilter = (cityFilter === c) ? '' : c;
+  renderSidebar();
+}
+
+function renderBreakdown(){
+  const wrap = document.getElementById('breakdownStrip');
+  if(!wrap) return;
+
+  if(!stateFilter){
+    const counts = {};
+    state.accounts.forEach(a => {
+      const s = (a.state||'').trim();
+      if(!s) return;
+      counts[s] = (counts[s]||0) + 1;
+    });
+    const entries = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+    if(entries.length === 0){ wrap.innerHTML = ''; return; }
+    wrap.innerHTML = '<div class="breakdown-label">Territory by state</div>' +
+      entries.map(([s,n]) => `<button class="breakdown-pill" onclick="pickStateFilter('${esc(s)}')">${esc(s)} <span>${n}</span></button>`).join('');
+  }else{
+    const counts = {};
+    state.accounts.filter(a => (a.state||'').trim() === stateFilter).forEach(a => {
+      const c = (a.city||'').trim();
+      if(!c) return;
+      counts[c] = (counts[c]||0) + 1;
+    });
+    const entries = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+    wrap.innerHTML = `<div class="breakdown-label">${esc(stateFilter)} by city</div>` +
+      `<button class="breakdown-pill ghost" onclick="pickStateFilter('')">&larr; all states</button>` +
+      (entries.length
+        ? entries.map(([c,n]) => `<button class="breakdown-pill ${cityFilter===c?'active':''}" onclick="pickCityFilter('${esc(c)}')">${esc(c)} <span>${n}</span></button>`).join('')
+        : '<div class="breakdown-empty">No cities set for this state yet.</div>');
+  }
+}
+
+function selectAccount(id){
+  selectedId = id;
+  activeTab = 'contacts';
+  editingContactId = null;
+  appView = 'accounts';
+  const ab = document.getElementById('viewBtnAccounts'), rb = document.getElementById('viewBtnRoute');
+  if(ab) ab.classList.add('active');
+  if(rb) rb.classList.remove('active');
+  render();
+}
+
+function onSearch(){
+  searchTerm = document.getElementById('searchInput').value.toLowerCase();
+  renderSidebar();
+}
+
+function addAccount(){
+  const acct = {
+    id: uid('acc'),
+    name: 'New account',
+    address: '',
+    city: '',
+    state: '',
+    zip: '',
+    phone: '',
+    email: '',
+    specialty: '',
+    temperature: 'cold',
+    accessNotes: '',
+    contacts: []
+  };
+  state.accounts.push(acct);
+  selectedId = acct.id;
+  activeTab = 'contacts';
+  scheduleSave();
+  render();
+  setTimeout(() => {
+    const el = document.getElementById('acctNameField');
+    if(el){ el.focus(); el.select(); }
+  }, 30);
+}
+
+async function deleteAccount(id){
+  const acct = getAccount(id);
+  const ok = await showConfirm(`Delete "${acct.name}" and all ${acct.contacts.length} contact(s)?`, {title:'Delete account', confirmLabel:'Delete account'});
+  if(!ok) return;
+  const idx = state.accounts.indexOf(acct);
+  lastDeleted = {type:'account', data: JSON.parse(JSON.stringify(acct)), index: idx};
+  state.accounts = state.accounts.filter(a => a.id !== id);
+  if(selectedId === id) selectedId = null;
+  scheduleSave();
+  render();
+  showUndoToast(`"${acct.name || 'Account'}" deleted.`);
+}
+
+function updateAccountField(id, field, value){
+  const acct = getAccount(id);
+  if(!acct) return;
+  acct[field] = value;
+  scheduleSave();
+  renderSidebar();
+  if(field==='address' || field==='city' || field==='state' || field==='zip' || field==='phone' || field==='email'){
+    renderMain();
+  }
+}
+
+function setTab(tab){
+  activeTab = tab;
+  render();
+}
+
+function renderMain(){
+  const main = document.getElementById('main');
+  if(!selectedId || !getAccount(selectedId)){
+    main.innerHTML = `
+      <div class="empty-state">
+        <h2>Your territory is empty</h2>
+        <p>Add an account — a hospital, a practice, a client — and start mapping who's who inside it: the decision-makers, the gatekeepers, and everyone in between.</p>
+        <button class="btn btn-solid" onclick="addAccount()">+ Add your first account</button>
+      </div>`;
+    return;
+  }
+  const acct = getAccount(selectedId);
+
+  main.innerHTML = `
+    <div class="acct-header">
+      <div class="acct-header-row">
+        <input id="acctNameField" class="field-name" value="${esc(acct.name)}"
+          onchange="updateAccountField('${acct.id}','name',this.value)" placeholder="Account name">
+        <div style="display:flex;gap:8px;flex-shrink:0;">
+          ${(state.route||[]).includes(acct.id)
+            ? `<button class="btn btn-ghost btn-sm" onclick="removeFromRoute('${acct.id}'); renderMain();">&#10003; In today's route</button>`
+            : `<button class="btn btn-ghost btn-sm" onclick="addToRoute('${acct.id}'); renderMain();">+ Add to route</button>`}
+          <button class="btn btn-danger btn-sm" onclick="deleteAccount('${acct.id}')">Delete account</button>
+        </div>
+      </div>
+      <div class="acct-fields">
+        <div class="field-block full">
+          <div class="field-label-row">
+            <label>Address</label>
+            <a class="maps-link" href="${mapsUrl(acct)}" target="_blank" rel="noopener">📍 View on map ↗</a>
+          </div>
+          <textarea rows="2" onchange="updateAccountField('${acct.id}','address',this.value)" placeholder="123 Main St, Suite 400">${esc(acct.address)}</textarea>
+        </div>
+        <div class="field-block">
+          <label>City</label>
+          <input value="${esc(acct.city)}" onchange="updateAccountField('${acct.id}','city',this.value)" placeholder="South Bend">
+        </div>
+        <div class="field-block">
+          <label>State</label>
+          <input value="${esc(acct.state)}" onchange="updateAccountField('${acct.id}','state',this.value)" placeholder="IN">
+        </div>
+        <div class="field-block">
+          <label>Zip</label>
+          <input value="${esc(acct.zip)}" onchange="updateAccountField('${acct.id}','zip',this.value)" placeholder="46601" inputmode="numeric" maxlength="10">
+        </div>
+        <div class="field-block">
+          <div class="field-label-row">
+            <label>Office phone</label>
+            ${acct.phone ? `<a class="maps-link" href="tel:${esc(acct.phone.replace(/[^0-9+]/g,''))}">📞 Call</a>` : ''}
+          </div>
+          <input value="${esc(acct.phone)}" onchange="updateAccountField('${acct.id}','phone',this.value)" placeholder="(574) 555-0123">
+        </div>
+        <div class="field-block">
+          <div class="field-label-row">
+            <label>Office email</label>
+            ${acct.email ? `<a class="maps-link" href="mailto:${esc(acct.email)}">&#9993; Email</a>` : ''}
+          </div>
+          <input value="${esc(acct.email)}" onchange="updateAccountField('${acct.id}','email',this.value)" placeholder="office@practice.com">
+        </div>
+        <div class="field-block">
+          <label>Specialty / department</label>
+          <input value="${esc(acct.specialty)}" onchange="updateAccountField('${acct.id}','specialty',this.value)" placeholder="Cardiology, front office, etc.">
+        </div>
+        <div class="field-block">
+          <label>Relationship temp</label>
+          <select onchange="updateAccountField('${acct.id}','temperature',this.value)">
+            <option value="cold" ${acct.temperature==='cold'?'selected':''}>Cold</option>
+            <option value="warm" ${acct.temperature==='warm'?'selected':''}>Warm</option>
+            <option value="strong" ${acct.temperature==='strong'?'selected':''}>Strong</option>
+          </select>
+        </div>
+        <div class="field-block full">
+          <label>Access notes</label>
+          <textarea onchange="updateAccountField('${acct.id}','accessNotes',this.value)" placeholder="Badge required, sign-in desk, best days/times to visit…">${esc(acct.accessNotes)}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab ${activeTab==='contacts'?'active':''}" onclick="setTab('contacts')">Contacts</div>
+      <div class="tab ${activeTab==='map'?'active':''}" onclick="setTab('map')">Map</div>
+    </div>
+
+    <div id="tabContent"></div>
+  `;
+
+  if(activeTab === 'contacts'){
+    renderContactsTab(acct);
+  }else{
+    renderMapTab(acct);
+  }
+}
+
+function renderContactsTab(acct){
+  const wrap = document.getElementById('tabContent');
+  let html = `
+    <div class="section-head">
+      <span class="section-title">People (${acct.contacts.length})</span>
+      <button class="btn btn-solid btn-sm" onclick="addContact('${acct.id}')">+ Add contact</button>
+    </div>`;
+
+  if(editingContactId){
+    const c = acct.contacts.find(x => x.id === editingContactId);
+    if(c) html += renderEditPanel(acct, c);
+  }
+
+  const visible = acct.contacts.filter(c => c.id !== editingContactId);
+  if(visible.length === 0 && !editingContactId){
+    html += `<div class="map-empty">No one mapped yet. Add the first contact — front desk, nurse, whoever you actually talk to.</div>`;
+  }else{
+    html += `<div class="contact-grid">` + visible.map(c => renderContactCard(acct, c)).join('') + `</div>`;
+  }
+  wrap.innerHTML = html;
+}
+
+function renderContactCard(acct, c){
+  const typeInfo = TYPES.find(t => t.id === c.type) || TYPES[2];
+  const reportsToC = acct.contacts.find(x => x.id === c.reportsTo);
+  const overdue = isOverdue(c.nextTouchpoint);
+  return `
+    <div class="contact-card">
+      <div class="contact-card-bar bar-${c.type}"></div>
+      <div class="contact-card-body">
+        <div class="contact-top">
+          <div>
+            <div class="contact-name">${esc(c.name || 'Unnamed')}</div>
+            <div class="contact-title">${esc(c.title || '—')}</div>
+            ${c.phone ? `<div class="contact-title"><a href="tel:${esc(c.phone.replace(/[^0-9+]/g,''))}" style="color:var(--brass);text-decoration:none;">📞 ${esc(c.phone)}</a></div>` : ''}
+            ${c.email ? `<div class="contact-title"><a href="mailto:${esc(c.email)}" style="color:var(--brass);text-decoration:none;">&#9993; ${esc(c.email)}</a></div>` : ''}
+          </div>
+          <span class="type-pill pill-${c.type}">${typeInfo.label}</span>
+        </div>
+        <div class="meta-row">
+          ${c.roleCategory ? `<span class="role-tag">${esc(roleLabel(c.roleCategory))}</span>` : ''}
+          ${powerDotsHtml(c.power)}
+        </div>
+        ${reportsToC ? `<div class="reports-line">Reports to / aligned with <b>${esc(reportsToC.name)}</b></div>` : ''}
+        <div class="contact-sub">
+          LAST CONTACT&nbsp; ${fmtDate(c.lastContactDate)}${c.lastContactMethod ? ' · ' + esc(c.lastContactMethod) : ''}<br>
+          NEXT TOUCH&nbsp;&nbsp;&nbsp;&nbsp; ${overdue ? '<span class="flag">' + fmtDate(c.nextTouchpoint) + ' — overdue</span>' : fmtDate(c.nextTouchpoint)}
+        </div>
+        <div class="contact-actions">
+          <button class="btn btn-ghost btn-sm" onclick="editContact('${c.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteContact('${acct.id}','${c.id}')">Delete</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderEditPanel(acct, c){
+  const otherContacts = acct.contacts.filter(x => x.id !== c.id);
+  const logs = (c.callLog||[]).slice().sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  return `
+    <div class="edit-panel">
+      <div class="edit-grid">
+        <div class="field-block"><label>Name</label>
+          <input id="cf_name" value="${esc(c.name)}" placeholder="Full name"></div>
+        <div class="field-block"><label>Title / role</label>
+          <input id="cf_title" value="${esc(c.title)}" placeholder="Office manager, RN, etc."></div>
+        <div class="field-block"><label>Direct phone / ext.</label>
+          <input id="cf_phone" value="${esc(c.phone)}" placeholder="(574) 555-0123 or ext. 204"></div>
+        <div class="field-block"><label>Email</label>
+          <input id="cf_email" value="${esc(c.email)}" placeholder="name@practice.com"></div>
+        <div class="field-block"><label>Type</label>
+          <select id="cf_type">
+            ${TYPES.map(t => `<option value="${t.id}" ${c.type===t.id?'selected':''}>${t.label}</option>`).join('')}
+          </select></div>
+        <div class="field-block"><label>Role category</label>
+          <select id="cf_role">
+            <option value="">— unspecified —</option>
+            ${ROLES.map(r => `<option value="${r.id}" ${c.roleCategory===r.id?'selected':''}>${r.label}</option>`).join('')}
+          </select></div>
+        <div class="field-block"><label>Office power (1 = none, 5 = most)</label>
+          <select id="cf_power">
+            <option value="">— not rated —</option>
+            <option value="1" ${String(c.power)==='1'?'selected':''}>1 — no power</option>
+            <option value="2" ${String(c.power)==='2'?'selected':''}>2</option>
+            <option value="3" ${String(c.power)==='3'?'selected':''}>3</option>
+            <option value="4" ${String(c.power)==='4'?'selected':''}>4</option>
+            <option value="5" ${String(c.power)==='5'?'selected':''}>5 — controls the office</option>
+          </select></div>
+        <div class="field-block"><label>Reports to / aligned with</label>
+          <select id="cf_reportsTo">
+            <option value="">— none —</option>
+            ${otherContacts.map(o => `<option value="${o.id}" ${c.reportsTo===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}
+          </select></div>
+        <div class="field-block"><label>Last contact date</label>
+          <input id="cf_lastDate" type="date" value="${esc(c.lastContactDate)}"></div>
+        <div class="field-block"><label>Last contact method</label>
+          <input id="cf_lastMethod" value="${esc(c.lastContactMethod)}" placeholder="In-person, call, email…"></div>
+        <div class="field-block"><label>Next planned touchpoint</label>
+          <input id="cf_next" type="date" value="${esc(c.nextTouchpoint)}"></div>
+        <div class="field-block full"><label>Rapport notes</label>
+          <textarea id="cf_notes" placeholder="Interests, family, how they like to be approached…">${esc(c.notes)}</textarea></div>
+      </div>
+
+      <div class="call-log">
+        <div class="call-log-title">Call log</div>
+        ${logs.length===0 ? '<div style="font-size:12px;color:var(--text-mute);">No entries yet.</div>' : logs.map(l => `
+          <div class="log-entry"><span class="log-date">${fmtDate(l.date)}</span><span>${esc(l.text)}</span></div>
+        `).join('')}
+        <div class="log-add">
+          <input id="cf_logDate" type="date" value="${todayStr()}">
+          <textarea id="cf_logText" placeholder="What happened, what's next…"></textarea>
+          <button class="btn btn-ghost btn-sm" onclick="addLogEntry('${acct.id}','${c.id}')">Add</button>
+        </div>
+      </div>
+
+      <div class="edit-actions">
+        <button class="btn btn-ghost btn-sm" onclick="cancelEdit()">Cancel</button>
+        <button class="btn btn-solid btn-sm" onclick="saveContact('${acct.id}','${c.id}')">Save contact</button>
+      </div>
+    </div>`;
+}
+
+function addContact(acctId){
+  const acct = getAccount(acctId);
+  const c = {
+    id: uid('con'), name:'', title:'', phone:'', email:'', type:'neutral', roleCategory:'', power:'', reportsTo:'',
+    notes:'', lastContactDate:'', lastContactMethod:'', nextTouchpoint:'', callLog:[]
+  };
+  acct.contacts.push(c);
+  editingContactId = c.id;
+  scheduleSave();
+  render();
+}
+
+function editContact(id){
+  editingContactId = id;
+  render();
+}
+function cancelEdit(){
+  editingContactId = null;
+  render();
+}
+
+function saveContact(acctId, cId){
+  const acct = getAccount(acctId);
+  const c = acct.contacts.find(x => x.id === cId);
+  c.name = document.getElementById('cf_name').value;
+  c.title = document.getElementById('cf_title').value;
+  c.phone = document.getElementById('cf_phone').value;
+  c.email = document.getElementById('cf_email').value;
+  c.type = document.getElementById('cf_type').value;
+  c.roleCategory = document.getElementById('cf_role').value;
+  c.power = document.getElementById('cf_power').value;
+  c.reportsTo = document.getElementById('cf_reportsTo').value;
+  c.lastContactDate = document.getElementById('cf_lastDate').value;
+  c.lastContactMethod = document.getElementById('cf_lastMethod').value;
+  c.nextTouchpoint = document.getElementById('cf_next').value;
+  c.notes = document.getElementById('cf_notes').value;
+  editingContactId = null;
+  scheduleSave();
+  render();
+}
+
+function addLogEntry(acctId, cId){
+  const acct = getAccount(acctId);
+  const c = acct.contacts.find(x => x.id === cId);
+  const date = document.getElementById('cf_logDate').value || todayStr();
+  const text = document.getElementById('cf_logText').value.trim();
+  if(!text) return;
+  c.callLog = c.callLog || [];
+  c.callLog.push({date, text});
+  scheduleSave();
+  render();
+}
+
+async function deleteContact(acctId, cId){
+  const acct = getAccount(acctId);
+  const c = acct.contacts.find(x => x.id === cId);
+  const ok = await showConfirm(`Delete ${c && c.name ? c.name : 'this contact'}?`, {title:'Delete contact', confirmLabel:'Delete contact'});
+  if(!ok) return;
+  const idx = acct.contacts.indexOf(c);
+  lastDeleted = {type:'contact', acctId: acctId, data: JSON.parse(JSON.stringify(c)), index: idx};
+  acct.contacts = acct.contacts.filter(x => x.id !== cId);
+  acct.contacts.forEach(x => { if(x.reportsTo === cId) x.reportsTo = ''; });
+  scheduleSave();
+  render();
+  showUndoToast(`${c && c.name ? c.name : 'Contact'} deleted.`);
+}
+
+/* ---- Map tab ---- */
+function renderMapTab(acct){
+  const wrap = document.getElementById('tabContent');
+  if(acct.contacts.length === 0){
+    wrap.innerHTML = `<div class="map-empty">Add contacts first — the map builds itself from who reports to whom.</div>`;
+    return;
+  }
+  const order = ['decision-maker','gatekeeper','influencer','neutral','blocker'];
+  const byPowerDesc = (a,b) => (parseInt(b.power)||0) - (parseInt(a.power)||0);
+  const cols = order.map(t => ({type:t, label: TYPES.find(x=>x.id===t).label, items: acct.contacts.filter(c=>c.type===t).sort(byPowerDesc)}))
+                     .filter(col => col.items.length > 0);
+
+  wrap.innerHTML = `
+    <div class="map-wrap">
+      <div style="font-size:11.5px;color:var(--text-mute);margin-bottom:14px;">Sorted by office power within each column — the badge is what actually matters, not the column.</div>
+      <div class="map-canvas" id="mapCanvas">
+        <svg class="map-svg" id="mapSvg"></svg>
+        ${cols.map(col => `
+          <div class="map-col">
+            <div class="map-col-label">${col.label}${col.items.length>1?'s':''} (${col.items.length})</div>
+            ${col.items.map(c => {
+              const p = parseInt(c.power) || 0;
+              return `
+              <div class="map-node node-${c.type}" id="node-${c.id}">
+                <div class="map-node-top">
+                  <div>
+                    <div class="map-node-name">${esc(c.name || 'Unnamed')}</div>
+                    <div class="map-node-title">${esc(c.title || '')}</div>
+                    ${c.roleCategory ? `<div class="map-node-role">${esc(roleLabel(c.roleCategory))}</div>` : ''}
+                  </div>
+                  ${p ? `<div class="power-badge p${p}">${p}</div>` : ''}
+                </div>
+              </div>
+            `;}).join('')}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  requestAnimationFrame(() => drawMapLines(acct));
+}
+
+function drawMapLines(acct){
+  const canvas = document.getElementById('mapCanvas');
+  const svg = document.getElementById('mapSvg');
+  if(!canvas || !svg) return;
+  const canvasRect = canvas.getBoundingClientRect();
+  svg.setAttribute('width', canvasRect.width);
+  svg.setAttribute('height', canvasRect.height);
+
+  let markup = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#A8823D"></path></marker></defs>`;
+
+  acct.contacts.forEach(c => {
+    if(!c.reportsTo) return;
+    const from = document.getElementById('node-' + c.id);
+    const to = document.getElementById('node-' + c.reportsTo);
+    if(!from || !to) return;
+    const fr = from.getBoundingClientRect(), tr = to.getBoundingClientRect();
+    const x1 = fr.left - canvasRect.left + fr.width/2;
+    const y1 = fr.top - canvasRect.top + fr.height/2;
+    const x2 = tr.left - canvasRect.left + tr.width/2;
+    const y2 = tr.top - canvasRect.top + tr.height/2;
+    markup += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#A8823D" stroke-width="1.5" stroke-opacity="0.55" marker-end="url(#arrow)"></line>`;
+  });
+  svg.innerHTML = markup;
+}
+
+window.addEventListener('resize', () => {
+  if(selectedId && activeTab === 'map'){
+    const acct = getAccount(selectedId);
+    if(acct) requestAnimationFrame(() => drawMapLines(acct));
+  }
+});
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'territory-export-' + todayStr() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ---- Confirm modal ---- */
+function showConfirm(message, opts){
+  opts = opts || {};
+  return new Promise(resolve => {
+    const overlay = document.getElementById('modalOverlay');
+    document.getElementById('modalTitle').textContent = opts.title || 'Are you sure?';
+    document.getElementById('modalMessage').textContent = message;
+    const confirmBtn = document.getElementById('modalConfirmBtn');
+    const cancelBtn = document.getElementById('modalCancelBtn');
+    confirmBtn.textContent = opts.confirmLabel || 'Delete';
+    overlay.classList.add('open');
+
+    function cleanup(result){
+      overlay.classList.remove('open');
+      confirmBtn.removeEventListener('click', onConfirm);
+      cancelBtn.removeEventListener('click', onCancel);
+      overlay.removeEventListener('mousedown', onOverlay);
+      document.removeEventListener('keydown', onKey);
+      resolve(result);
+    }
+    function onConfirm(){ cleanup(true); }
+    function onCancel(){ cleanup(false); }
+    function onOverlay(e){ if(e.target === overlay) cleanup(false); }
+    function onKey(e){ if(e.key === 'Escape') cleanup(false); }
+
+    confirmBtn.addEventListener('click', onConfirm);
+    cancelBtn.addEventListener('click', onCancel);
+    overlay.addEventListener('mousedown', onOverlay);
+    document.addEventListener('keydown', onKey);
+  });
+}
+
+/* ---- Undo ---- */
+function showUndoToast(message){
+  const toast = document.getElementById('undoToast');
+  document.getElementById('undoToastMsg').textContent = message;
+  toast.classList.add('show');
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    lastDeleted = null;
+  }, 7000);
+}
+
+function undoDelete(){
+  if(!lastDeleted) return;
+  if(lastDeleted.type === 'account'){
+    const idx = Math.min(lastDeleted.index, state.accounts.length);
+    state.accounts.splice(idx, 0, lastDeleted.data);
+  }else if(lastDeleted.type === 'contact'){
+    const acct = getAccount(lastDeleted.acctId);
+    if(acct){
+      const idx = Math.min(lastDeleted.index, acct.contacts.length);
+      acct.contacts.splice(idx, 0, lastDeleted.data);
+    }
+  }
+  lastDeleted = null;
+  clearTimeout(undoTimer);
+  document.getElementById('undoToast').classList.remove('show');
+  scheduleSave();
+  render();
+}
+
+/* ---- Route view ---- */
+function mapsRouteUrl(accounts){
+  const addrs = accounts.map(a => [a.address, a.city, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ').trim()).filter(Boolean);
+  if(addrs.length === 0) return '';
+  if(addrs.length === 1) return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addrs[0]);
+  const origin = encodeURIComponent(addrs[0]);
+  const destination = encodeURIComponent(addrs[addrs.length-1]);
+  const mid = addrs.slice(1, -1).map(a => encodeURIComponent(a));
+  let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=driving`;
+  if(mid.length) url += `&waypoints=${mid.join('|')}`;
+  return url;
+}
+
+function addToRoute(id){
+  if(!state.route) state.route = [];
+  if(!state.route.includes(id)) state.route.push(id);
+  scheduleSave();
+}
+function removeFromRoute(id){
+  state.route = (state.route||[]).filter(x => x !== id);
+  scheduleSave();
+}
+function moveRouteItem(id, dir){
+  const arr = state.route || [];
+  const i = arr.indexOf(id);
+  if(i === -1) return;
+  const j = i + dir;
+  if(j < 0 || j >= arr.length) return;
+  const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  scheduleSave();
+  renderRouteView();
+}
+async function clearRoute(){
+  if((state.route||[]).length){
+    const ok = await showConfirm("This removes every stop from today's route.", {title:"Clear today's route?", confirmLabel:'Clear route'});
+    if(!ok) return;
+  }
+  state.route = [];
+  scheduleSave();
+  renderRouteView();
+}
+function openRouteInMaps(){
+  const stops = (state.route||[]).map(id => getAccount(id)).filter(Boolean);
+  const url = mapsRouteUrl(stops);
+  if(url) window.open(url, '_blank', 'noopener');
+}
+
+function renderRouteView(){
+  const main = document.getElementById('main');
+  if(state.accounts.length === 0){
+    main.innerHTML = `<div class="empty-state"><h2>No accounts yet</h2><p>Add accounts first, then come back here to build today's visiting order.</p><button class="btn btn-solid" onclick="setAppView('accounts')">Go add accounts</button></div>`;
+    return;
+  }
+  const routeIds = state.route || [];
+  const routeAccounts = routeIds.map(id => getAccount(id)).filter(Boolean);
+  const available = state.accounts.filter(a => !routeIds.includes(a.id))
+    .sort((a,b) => (a.name||'').localeCompare(b.name||''));
+
+  main.innerHTML = `
+    <div class="section-head">
+      <span class="section-title">Today's Route${routeAccounts.length ? ' (' + routeAccounts.length + ' stops)' : ''}</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="clearRoute()">Clear route</button>
+        <button class="btn btn-solid btn-sm" onclick="openRouteInMaps()" ${routeAccounts.length===0?'disabled style="opacity:0.4;cursor:not-allowed;"':''}>Open in Google Maps &#8599;</button>
+      </div>
+    </div>
+    <p style="font-size:12.5px;color:var(--text-mute);margin:-6px 0 18px;">Add stops from the list, then use the arrows to put them in visit order. "Open in Google Maps" hands the whole route off in that exact order.</p>
+    <div class="route-grid">
+      <div class="route-panel">
+        <div class="route-panel-title">Route order</div>
+        ${routeAccounts.length === 0 ? '<div class="route-empty">No stops yet — add accounts from the list on the right.</div>' : routeAccounts.map((a,idx) => {
+          const cityState = [a.city, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+          return `
+          <div class="route-stop">
+            <div class="route-stop-num">${idx+1}</div>
+            <div class="route-stop-body">
+              <div class="route-stop-name">${esc(a.name || 'Untitled account')}</div>
+              <div class="route-stop-meta">${cityState ? esc(cityState) : 'No city/state set'}</div>
+            </div>
+            <div class="route-stop-actions">
+              <button onclick="moveRouteItem('${a.id}',-1)" ${idx===0?'disabled':''} title="Move up">&#8593;</button>
+              <button onclick="moveRouteItem('${a.id}',1)" ${idx===routeAccounts.length-1?'disabled':''} title="Move down">&#8595;</button>
+              <button onclick="removeFromRoute('${a.id}'); renderRouteView();" title="Remove">&#10005;</button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="route-panel">
+        <div class="route-panel-title">Add accounts</div>
+        ${available.length === 0 ? '<div class="route-empty">All accounts are already in the route.</div>' : available.map(a => {
+          const cityState = [a.city, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+          return `
+          <div class="route-avail-item">
+            <div>
+              <div class="route-avail-name">${esc(a.name || 'Untitled account')}</div>
+              <div class="route-avail-meta">${cityState ? esc(cityState) : '—'}</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="addToRoute('${a.id}'); renderRouteView();">+ Add</button>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+init();
+</script>
+</body>
+</html>
