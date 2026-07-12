@@ -1,0 +1,17 @@
+{
+  "name": "sc-s-territory-crm",
+  "version": "1.0.0",
+  "description": "Territory CRM — relationship-mapping CRM for a pharma territory rep",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "migrate": "node scripts/migrate.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "better-sqlite3": "^12.11.1",
+    "express": "^5.2.1"
+  }
+}
